@@ -29,6 +29,18 @@ jobs:
             ndk;24.0.8215888
             cmake;3.22.1
 
+      - name: Cache D2 runtime downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/d2android
+          key: d2-runtime-${{ hashFiles('source/tools/build-runtime.sh', 'source/tools/build-runtime.py', 'source/tools/fetch-winlator101.sh', 'source/tools/patches/vortek-client-*.patch') }}
+
+      - name: Build D2 runtime
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q zstd xz-utils python3 curl gcc-aarch64-linux-gnu libasound2-dev libx11-dev
+          bash source/tools/build-runtime.sh
+
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v4
 
