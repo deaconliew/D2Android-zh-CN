@@ -1,12 +1,10 @@
 package com.winlator.d2;
 
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+
 import java.io.IOException;
-
-
-
-
-
-
 
 final class D2GameFont {
 
@@ -33,7 +31,6 @@ final class D2GameFont {
         height = h;
     }
 
-
     static D2GameFont load(D2Sprites sprites, String name) throws IOException {
         D2Sprites.Frame[] glyphs = sprites.dc6("data\\local\\font\\latin\\" + name + ".dc6");
         if (glyphs == null || glyphs.length < 256) return null;
@@ -45,31 +42,23 @@ final class D2GameFont {
         return new D2GameFont(glyphs, widths);
     }
 
-
     int width(String text) {
+        if (D2FontText.hasUnicode(text)) {
+            return Math.max(1, (int) Math.ceil(D2FontText.unicodeWidth(text, height * 0.80f)));
+        }
         return D2FontText.width(widths, text);
     }
 
-
-
-
-
-
     static final int STONE_RGB = 0x696969;
-
-
-
-
 
     Img render(String text, int rgb) {
         return render(text, rgb, 100);
     }
 
-
-
-
-
     Img render(String text, int rgb, int gainPercent) {
+        if (D2FontText.hasUnicode(text)) {
+            return renderUnicode(text, rgb, gainPercent);
+        }
         text = D2FontText.map(text);
         int w = Math.max(1, width(text)), h = Math.max(1, height);
         int[] out = new int[w * h];
@@ -93,6 +82,32 @@ final class D2GameFont {
         return new Img(w, h, out);
     }
 
+    private Img renderUnicode(String text, int rgb, int gainPercent) {
+        int h = Math.max(1, height);
+        float textSize = Math.max(8f, h * 0.80f);
+        Paint p = D2FontText.unicodePaint(textSize, 0xFFFFFF, 255);
+        int w = Math.max(1, (int) Math.ceil(p.measureText(text)) + 2);
+        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas cv = new Canvas(bmp);
+        Paint.FontMetrics fm = p.getFontMetrics();
+        float baseline = (h - (fm.ascent + fm.descent)) / 2f;
+        cv.drawText(text, 1f, baseline, p);
+        int[] out = new int[w * h];
+        bmp.getPixels(out, 0, w, 0, 0, w, h);
+        bmp.recycle();
+        int cr = rgb >> 16 & 0xFF, cg = rgb >> 8 & 0xFF, cb = rgb & 0xFF;
+        for (int i = 0; i < out.length; i++) {
+            int a = (out[i] >>> 24) & 0xFF;
+            if (a == 0) {
+                out[i] = 0;
+                continue;
+            }
+            int lit = Math.min(255, a * gainPercent / 100);
+            int r = cr * lit / 255, gg = cg * lit / 255, b = cb * lit / 255;
+            out[i] = (a << 24) | (r << 16) | (gg << 8) | b;
+        }
+        return new Img(w, h, out);
+    }
 
     static int[] inkRows(Img img) {
         int first = -1, last = -1;
@@ -108,24 +123,38 @@ final class D2GameFont {
         return first < 0 ? new int[]{0, img.height} : new int[]{first, last + 1};
     }
 
-
     java.util.List<String> wrap(String text, float maxWidth) {
         java.util.List<String> out = new java.util.ArrayList<>();
         for (String paragraph : text.split("\n")) {
+            if (D2FontText.hasUnicode(paragraph)) {
+                StringBuilder line = new StringBuilder();
+                for (int i = 0; i < paragraph.length(); i++) {
+                    String ch = String.valueOf(paragraph.charAt(i));
+                    String next = line + ch;
+                    if (line.length() > 0 && width(next) > maxWidth) {
+                        out.add(line.toString());
+                        line = new StringBuilder(ch);
+                    } else {
+                        line.append(ch);
+                    }
+                }
+                out.add(line.toString());
+                continue;
+            }
             StringBuilder line = new StringBuilder();
             for (String word : paragraph.split(" ")) {
                 String next = line.length() == 0 ? word : line + " " + word;
                 if (line.length() > 0 && width(next) > maxWidth) {
                     out.add(line.toString());
                     line = new StringBuilder(word);
+                } else {
+                    line = new StringBuilder(next);
                 }
-                else line = new StringBuilder(next);
             }
             out.add(line.toString());
         }
         return out;
     }
-
 
     static D2GameFont of(D2Sprites.Frame[] glyphs, int[] widths) {
         return new D2GameFont(glyphs, widths);

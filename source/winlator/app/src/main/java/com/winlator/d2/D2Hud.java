@@ -487,6 +487,7 @@ public final class D2Hud {
 
 
     public int smallTextWidth(String text) {
+        if (D2FontText.hasUnicode(text)) return (int) Math.ceil(D2FontText.unicodeWidth(text, 12f));
         return D2FontText.width(smallFontWidth, text);
     }
 
@@ -497,6 +498,10 @@ public final class D2Hud {
 
 
     public void drawSmallText(Canvas canvas, String text, float cx, float cy, float scale, int alpha) {
+        if (D2FontText.hasUnicode(text)) {
+            D2FontText.drawUnicodeCentered(canvas, text, cx, cy, 12f * scale, 0xC7B377, alpha);
+            return;
+        }
         int old = goldText.getAlpha();
         goldText.setAlpha(alpha);
         smallGlyphs(canvas, text, cx, cy, scale, goldText);
@@ -505,6 +510,10 @@ public final class D2Hud {
 
 
     public void drawSmallText(Canvas canvas, String text, float cx, float cy, float scale, int alpha, int rgb) {
+        if (D2FontText.hasUnicode(text)) {
+            D2FontText.drawUnicodeCentered(canvas, text, cx, cy, 12f * scale, rgb, alpha);
+            return;
+        }
         Paint with = colourText(rgb);
         int old = with.getAlpha();
         with.setAlpha(alpha);
@@ -972,16 +981,25 @@ public final class D2Hud {
 
 
     public int textWidth(String text) {
+        if (D2FontText.hasUnicode(text)) return (int) Math.ceil(D2FontText.unicodeWidth(text, 14f));
         return D2FontText.width(fontWidth, text);
     }
 
 
     public void drawText(Canvas canvas, String text, float cx, float cy, float scale) {
+        if (D2FontText.hasUnicode(text)) {
+            D2FontText.drawUnicodeCentered(canvas, text, cx, cy, 14f * scale, 0xC7B377, 255);
+            return;
+        }
         glyphs(canvas, text, cx, cy, scale, goldText);
     }
 
 
     public void drawText(Canvas canvas, String text, float cx, float cy, float scale, int rgb) {
+        if (D2FontText.hasUnicode(text)) {
+            D2FontText.drawUnicodeCentered(canvas, text, cx, cy, 14f * scale, rgb, 255);
+            return;
+        }
         glyphs(canvas, text, cx, cy, scale, colourText(rgb));
     }
 
@@ -998,6 +1016,11 @@ public final class D2Hud {
 
     private void glyphsSharp(Canvas canvas, String text, float cx, float cy, int s, Bitmap[] glyphs, int[] widths,
                              int full, int base, Paint with) {
+        if (D2FontText.hasUnicode(text)) {
+            int rgb = with == redPixelText ? 0xE05050 : with == stonePixelText ? 0xC7B377 : 0xFFFFFF;
+            D2FontText.drawUnicodeCentered(canvas, text, cx, cy, Math.max(8, full - 2) * s, rgb, with.getAlpha());
+            return;
+        }
         int tw = D2FontText.width(widths, text);
         float x = Math.round(cx - tw * s / 2f), y = Math.round(cy - base * s);
         text = D2FontText.map(text);
@@ -1155,6 +1178,7 @@ public final class D2Hud {
 
 
     public int tinyTextWidth(String text) {
+        if (D2FontText.hasUnicode(text)) return (int) Math.ceil(D2FontText.unicodeWidth(text, 10f));
         return tinyFont != null ? D2FontText.width(tinyFontWidth, text) : smallTextWidth(text);
     }
 
@@ -1169,6 +1193,10 @@ public final class D2Hud {
     }
 
     private void drawTinyText(Canvas canvas, String text, float at, float bottom, float scale, int rgb, boolean right) {
+        if (D2FontText.hasUnicode(text)) {
+            D2FontText.drawUnicodeBottom(canvas, text, at, bottom, 10f * scale, rgb, 255, right);
+            return;
+        }
         Bitmap[] glyphs = tinyFont != null ? tinyFont : smallFont;
         int[] widths = tinyFont != null ? tinyFontWidth : smallFontWidth;
         Paint with = colourText(rgb);
