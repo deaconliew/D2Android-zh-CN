@@ -35,11 +35,14 @@ jobs:
           path: ~/.cache/d2android
           key: d2-runtime-${{ hashFiles('source/tools/build-runtime.sh', 'source/tools/build-runtime.py', 'source/tools/fetch-winlator101.sh', 'source/tools/patches/vortek-client-*.patch') }}
 
-      - name: Build D2 runtime
+      - name: Build runtime, D2DX, PlugY and mod DLL
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q zstd xz-utils python3 curl gcc-aarch64-linux-gnu libasound2-dev libx11-dev
+          sudo apt-get install -y -q zstd xz-utils python3 curl unzip gcc-aarch64-linux-gnu libasound2-dev libx11-dev gcc-mingw-w64-i686 binutils-mingw-w64-i686
+          bash source/tools/fetch-winlator101.sh
+          bash source/tools/collect-licenses.sh
           bash source/tools/build-runtime.sh
+          bash source/tools/build-mod.sh
 
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v4
